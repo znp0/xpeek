@@ -8,7 +8,7 @@ New configs use Google, `source_lang: "auto"`, `target_lang: "en"`, `persistent_
 
 | Setting | Purpose |
 | --- | --- |
-| `provider` | `google`, `deepl`, `openai`, `gemini`, or `ollama` |
+| `provider` | `google`, `deepl`, `openai`, `gemini`, `ollama`, `agy`, `claude`, `codex`, `opencode`, `pi`, or `clipboard` |
 | `source_lang` / `target_lang` | Translation languages; `auto` source requests detection |
 | `persistent_window` | Start new popups in append mode |
 | `remote_bottom_spacing_percent` | Blank space below remote browser translations as a percentage of visible screen height; number 0–100, default 30, 0 disables extra spacing |
@@ -49,6 +49,53 @@ The example config lists supported provider settings with empty `api_key` values
   }
 }
 ```
+
+## Agent CLI providers
+
+Only tools with a documented non-interactive prompt mode are supported. xpeek invokes that mode, captures stdout, and waits for the command to exit; it never falls back to an interactive session. Tools without this mode are excluded, and installed executables that fail the CLI capability check report an error before translation.
+
+Install the CLI version separately and authenticate from a terminal before using xpeek. A desktop app or editor launcher alone is insufficient. The executable must be on the popup process's PATH, or configured explicitly. These providers reuse the CLI's credentials and account quota; xpeek requires no API key for them.
+
+| Provider | Tool | One-shot command without a model override |
+| --- | --- | --- |
+| `agy` | [Antigravity CLI](https://antigravity.google/docs/cli/headless/) | `agy --print PROMPT` |
+| `claude` | [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) | `claude --print PROMPT` |
+| `codex` | [Codex CLI](https://learn.chatgpt.com/docs/non-interactive-mode) | `codex exec --skip-git-repo-check PROMPT` |
+| `opencode` | [OpenCode CLI](https://opencode.ai/docs/cli/commands/) | `opencode run PROMPT` |
+| `pi` | [Pi coding agent CLI](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/cli.md) | `pi --print PROMPT` |
+
+```bash
+xpeek translate -p agy -s auto -t vi
+xpeek translate -p claude -t vi
+xpeek ocr -p codex -t vi
+xpeek translate -p opencode -t vi
+xpeek ocr -p pi -t vi
+```
+
+Set `provider` to one of these names to make it the default. Each provider accepts the same optional settings under its own `provider_options` entry:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `executable` | `null` | CLI name on PATH, or an executable path such as `~/.local/bin/agy`; shell commands and embedded arguments are not accepted |
+| `model` | `null` | Add `--model MODEL` only when configured and supported by the installed CLI; omitted or null uses the CLI's default model |
+| `timeout` | `120` | Finite positive translation timeout in seconds; expiry stops the CLI and its process group |
+
+```json
+{
+  "provider": "claude",
+  "provider_options": {
+    "claude": {"model": "haiku", "timeout": 90},
+    "agy": {"executable": "~/.local/bin/agy"},
+    "opencode": {"model": "anthropic/claude-sonnet-4-6"}
+  }
+}
+```
+
+xpeek uses only the one-shot command shown above, adding `--model` when configured. Codex needs `--skip-git-repo-check` because translation runs outside a repository. Model values follow each tool's syntax; OpenCode uses `provider/model`, and Pi also accepts a provider-qualified model. If a model is configured but the installed CLI does not advertise `--model`, xpeek reports an error explaining how to update the CLI or remove the override.
+
+Each translation starts a fresh invocation in a temporary working directory so it does not load the calling project's instructions or continue a previous conversation. Source language detection and target language flags work as with other AI providers. Only stdout becomes the translation; stderr diagnostics are kept out of popup content and history. Missing executables, incompatible desktop launchers, failed commands, timeouts, and empty stdout report translation errors. Run the CLI in a terminal to diagnose authentication or quota failures.
+
+The prompt requests translation only and treats captured text as data. Each CLI's own settings govern its tools, permissions, and session storage. Existing xpeek config is preserved; add only the provider settings you want to change.
 
 ## State and data
 

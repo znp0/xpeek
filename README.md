@@ -64,6 +64,7 @@ xpeek translate --persistent         # Append to one popup, keeping the latest 1
 xpeek translate --ocr-engine paddleocr-small
 xpeek translate --capture-backend gamescope # Capture native game pixels on niri
 xpeek translate -p gemini -s auto -t vi
+xpeek translate -p codex -t vi       # Use an installed, signed-in agent CLI
 xpeek translate -p clipboard          # Copy text from the saved region
 xpeek ocr                            # Select a temporary region and copy text
 xpeek ocr -p google                   # Translate a temporary region
@@ -81,7 +82,9 @@ After closing a popup, loaded OCR models remain available for 60 idle seconds. R
 
 ## Configure
 
-Edit `~/.config/xpeek/config.json`; see [config.example.json](config.example.json), its [JSON Schema](config.schema.json), and the [configuration guide](docs/configuration.md). Translation starts with automatic source detection → English, using Google without an API key. Other providers are DeepL, OpenAI, Gemini, and Ollama.
+Edit `~/.config/xpeek/config.json`; see [config.example.json](config.example.json), its [JSON Schema](config.schema.json), and the [configuration guide](docs/configuration.md). Translation starts with automatic source detection → English, using Google without an API key. Other providers are DeepL, OpenAI, Gemini, Ollama, and the agent CLIs `agy` (Antigravity), `claude` (Claude Code), `codex`, `opencode`, and `pi` (Pi coding agent).
+
+For agent providers, install the CLI version and sign in from a terminal first; desktop applications alone are not supported. xpeek runs a fresh one-shot prompt and uses stdout as the translation, reusing the CLI's authentication without requiring an xpeek API key. See [agent CLI settings](docs/configuration.md#agent-cli-providers) for executable paths, models, and timeouts.
 
 Keep API keys in environment variables or the checkout's ignored `.env`:
 

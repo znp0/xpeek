@@ -1,6 +1,6 @@
 [project]
 name = "xpeek"
-version = "0.17.0"
+version = "0.18.0"
 description = "Copy and translate screen text on Wayland"
 readme = "README.md"
 license = "MIT"

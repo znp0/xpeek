@@ -44,6 +44,36 @@ def _load_gemini(options: dict[str, Any]) -> Translator:
     return GeminiTranslator(**options)
 
 
+def _load_agy(options: dict[str, Any]) -> Translator:
+    from .agent_cli import AgentCLITranslator
+
+    return AgentCLITranslator("agy", **options)
+
+
+def _load_claude(options: dict[str, Any]) -> Translator:
+    from .agent_cli import AgentCLITranslator
+
+    return AgentCLITranslator("claude", **options)
+
+
+def _load_codex(options: dict[str, Any]) -> Translator:
+    from .agent_cli import AgentCLITranslator
+
+    return AgentCLITranslator("codex", **options)
+
+
+def _load_opencode(options: dict[str, Any]) -> Translator:
+    from .agent_cli import AgentCLITranslator
+
+    return AgentCLITranslator("opencode", **options)
+
+
+def _load_pi(options: dict[str, Any]) -> Translator:
+    from .agent_cli import AgentCLITranslator
+
+    return AgentCLITranslator("pi", **options)
+
+
 # name -> loader function (lazy import so users only need deps for the
 # provider they actually use)
 PROVIDERS = {
@@ -52,6 +82,11 @@ PROVIDERS = {
     "openai": _load_openai,
     "ollama": _load_ollama,
     "gemini": _load_gemini,
+    "agy": _load_agy,
+    "claude": _load_claude,
+    "codex": _load_codex,
+    "opencode": _load_opencode,
+    "pi": _load_pi,
 }
 
 

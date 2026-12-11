@@ -248,7 +248,7 @@ def build_parser() -> argparse.ArgumentParser:
     ) -> None:
         command_parser.add_argument(
             "-p", "--provider", choices=provider_choices, default=provider_default,
-            help=provider_help,
+            help=provider_help + "; agy/claude/codex/opencode/pi require installed, authenticated CLIs",
         )
         command_parser.add_argument(
             "--ocr-engine", choices=ENGINES, default=None,
@@ -297,6 +297,7 @@ def build_parser() -> argparse.ArgumentParser:
             "Examples:\n"
             "  xpeek translate --provider ollama\n"
             "  xpeek translate -p gemini\n"
+            "  xpeek translate -p codex\n"
             "  xpeek translate --persistent\n"
             "  xpeek translate --source-lang en --target-lang ja\n"
             "  xpeek translate -s auto -t vi\n"

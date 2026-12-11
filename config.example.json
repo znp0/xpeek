@@ -23,6 +23,31 @@
     }
   },
   "provider_options": {
+    "agy": {
+      "executable": null,
+      "model": null,
+      "timeout": 120
+    },
+    "claude": {
+      "executable": null,
+      "model": null,
+      "timeout": 120
+    },
+    "codex": {
+      "executable": null,
+      "model": null,
+      "timeout": 120
+    },
+    "opencode": {
+      "executable": null,
+      "model": null,
+      "timeout": 120
+    },
+    "pi": {
+      "executable": null,
+      "model": null,
+      "timeout": 120
+    },
     "deepl": {
       "api_key": ""
     },

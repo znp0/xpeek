@@ -18,7 +18,7 @@
     },
     "provider": {
       "type": "string",
-      "enum": ["google", "deepl", "openai", "gemini", "ollama", "clipboard"],
+      "enum": ["google", "deepl", "openai", "gemini", "ollama", "agy", "claude", "codex", "opencode", "pi", "clipboard"],
       "default": "google",
       "description": "Default translation provider; clipboard copies original OCR text."
     },
@@ -78,6 +78,11 @@
       "additionalProperties": false,
       "description": "Per-provider settings. Keep API keys in environment variables or .env when sharing configuration.",
       "properties": {
+        "agy": {"$ref": "#/$defs/agentCLIOptions", "description": "Antigravity CLI (agy), installed and signed in separately; desktop launchers are not supported."},
+        "claude": {"$ref": "#/$defs/agentCLIOptions", "description": "Claude Code CLI (claude), installed and signed in separately."},
+        "codex": {"$ref": "#/$defs/agentCLIOptions", "description": "Codex CLI (codex), installed and signed in separately; uses codex exec."},
+        "opencode": {"$ref": "#/$defs/agentCLIOptions", "description": "OpenCode CLI (opencode), installed and authenticated separately; uses opencode run."},
+        "pi": {"$ref": "#/$defs/agentCLIOptions", "description": "Pi coding agent CLI (pi), installed and authenticated separately; uses print mode."},
         "google": {
           "type": "object",
           "additionalProperties": false,
@@ -120,6 +125,15 @@
     }
   },
   "$defs": {
+    "agentCLIOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "executable": {"type": ["string", "null"], "minLength": 1, "default": null, "description": "CLI command name or executable path; null uses the provider name on PATH. Supports ~/ paths. No shell commands or embedded arguments."},
+        "model": {"type": ["string", "null"], "minLength": 1, "default": null, "description": "Optional --model override, requiring support in the installed CLI's help; omitted or null keeps the CLI default without a model flag."},
+        "timeout": {"type": "number", "exclusiveMinimum": 0, "default": 120, "description": "Maximum translation runtime in seconds; timed-out CLI processes and their process group are stopped."}
+      }
+    },
     "apiKey": {
       "type": ["string", "null"],
       "default": "",
