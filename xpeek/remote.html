@@ -40,6 +40,14 @@
         font-size: 16px;
       }
 
+      .screen-awake-video {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        left: -10px;
+        pointer-events: none;
+      }
+
       main:not(:empty) {
         padding-bottom: calc(var(--bottom-spacing-percent, 30) * 1vh);
         padding-bottom: calc(var(--bottom-spacing-percent, 30) * 1dvh);
@@ -53,6 +61,7 @@
       <button id="retry" hidden>Request approval again</button>
       <button id="desktop" hidden>Return to desktop</button>
       <button id="end" hidden>End session</button>
+      <button id="awake" hidden>Keep screen on</button>
     </nav>
     <main></main>
     <script>
@@ -60,12 +69,114 @@
         status = document.querySelector("#status");
       const desktop = document.querySelector("#desktop"),
         end = document.querySelector("#end"),
-        retry = document.querySelector("#retry");
+        retry = document.querySelector("#retry"),
+        awake = document.querySelector("#awake");
       let token = "",
         previous = "",
         stopped = false,
         controller = null,
         lastHeartbeat = -Infinity;
+      let live = false,
+        pageActive = true,
+        wantAwake = true,
+        wakeLock = null,
+        wakeVideo = null,
+        wakePending = false,
+        wakeGeneration = 0;
+
+      function wantsScreenOn() {
+        return live && !stopped && pageActive && wantAwake && document.visibilityState === "visible";
+      }
+
+      function screenIsOn() {
+        return (wakeLock && !wakeLock.released) || (wakeVideo && !wakeVideo.paused);
+      }
+
+      function updateAwakeButton() {
+        awake.hidden = !live || stopped;
+        awake.disabled = wakePending;
+        awake.textContent = screenIsOn() ? "Allow screen sleep" : "Keep screen on";
+      }
+
+      function sleepVideo() {
+        if (wakeVideo) return wakeVideo;
+        const video = document.createElement("video");
+        video.className = "screen-awake-video";
+        video.setAttribute("playsinline", "");
+        video.setAttribute("aria-hidden", "true");
+        video.tabIndex = -1;
+        video.loop = true;
+        video.preload = "none";
+        video.disablePictureInPicture = true;
+        video.disableRemotePlayback = true;
+        // The bundled tracks contain silence; leave them unmuted so mobile browsers can inhibit sleep.
+        for (const type of ["webm", "mp4"]) {
+          const source = document.createElement("source");
+          source.src = "/remote-awake." + type;
+          source.type = "video/" + type;
+          video.append(source);
+        }
+        video.addEventListener("pause", updateAwakeButton);
+        video.addEventListener("error", updateAwakeButton);
+        document.body.append(video);
+        wakeVideo = video;
+        return video;
+      }
+
+      async function syncAwake() {
+        if (!wantsScreenOn()) {
+          wakeGeneration++;
+          const lock = wakeLock;
+          wakeLock = null;
+          if (lock) lock.release().catch(() => {});
+          if (wakeVideo) wakeVideo.pause();
+          updateAwakeButton();
+          return;
+        }
+        if (wakePending || screenIsOn()) return;
+        const generation = wakeGeneration;
+        wakePending = true;
+        updateAwakeButton();
+        try {
+          if (navigator.wakeLock?.request) {
+            const lock = await navigator.wakeLock.request("screen");
+            if (generation !== wakeGeneration || !wantsScreenOn()) {
+              await lock.release();
+              return;
+            }
+            wakeLock = lock;
+            lock.addEventListener("release", () => {
+              if (wakeLock === lock) wakeLock = null;
+              updateAwakeButton();
+            });
+          } else {
+            const video = sleepVideo();
+            await video.play();
+            if (generation !== wakeGeneration || !wantsScreenOn()) video.pause();
+          }
+          awake.title = "";
+        } catch {
+          awake.title = "Tap to try keeping the screen on. Your browser or battery settings may prevent it.";
+        } finally {
+          wakePending = false;
+          updateAwakeButton();
+          if (generation !== wakeGeneration && wantsScreenOn()) syncAwake();
+        }
+      }
+
+      function setLive(connected) {
+        if (live === connected) return;
+        live = connected;
+        syncAwake();
+      }
+
+      function endSession(message) {
+        stopped = true;
+        setLive(false);
+        main.replaceChildren();
+        status.textContent = message;
+        controller?.abort();
+      }
 
       async function request(path) {
         const r = await fetch(path, {
@@ -74,10 +185,7 @@
           cache: "no-store",
         });
         if (r.status === 401) {
-          stopped = true;
-          main.replaceChildren();
-          status.textContent = "Session ended; reload to request approval";
-          controller?.abort();
+          endSession("Session ended; reload to request approval");
         }
         if (!r.ok) throw Error("Session unavailable");
         return r;
@@ -177,12 +285,12 @@
         while (!stopped) {
           try {
             await readEvents("/events", token, (frame) => {
+              if (stopped) return false;
               if (frame.startsWith("event: end")) {
-                stopped = true;
-                main.replaceChildren();
-                status.textContent = "Session ended";
+                endSession("Session ended");
                 return false;
               }
+              setLive(true);
               const state = data(frame);
               if (state) render(state);
               if (performance.now() - lastHeartbeat >= 4000) {
@@ -192,10 +300,10 @@
             });
           } catch (e) {
             if (e.status === 401) {
-              stopped = true;
-              main.replaceChildren();
-              status.textContent = "Session ended; reload to request approval";
+              endSession("Session ended; reload to request approval");
             }
+          } finally {
+            setLive(false);
           }
           if (!stopped) {
             status.textContent = "Disconnected · reconnecting…";
@@ -263,15 +371,24 @@
 
       desktop.onclick = () => request("/desktop").catch(() => {});
       end.onclick = async () => {
+        endSession("Session ended");
         try {
           await request("/end");
-        } finally {
-          stopped = true;
-          controller?.abort();
-          main.replaceChildren();
-          status.textContent = "Session ended";
-        }
+        } catch {}
       };
+      awake.onclick = () => {
+        wantAwake = !screenIsOn();
+        syncAwake();
+      };
+      document.addEventListener("visibilitychange", syncAwake);
+      window.addEventListener("pagehide", () => {
+        pageActive = false;
+        syncAwake();
+      });
+      window.addEventListener("pageshow", () => {
+        pageActive = true;
+        syncAwake();
+      });
       retry.onclick = pair;
       pair();
     </script>

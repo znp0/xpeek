@@ -26,6 +26,11 @@ def remote_notice(message):
         pass
 
 PAGE = files(__package__).joinpath("remote.html").read_text(encoding="utf-8")
+# Bundled two-second 16×16 black clips with silent audio; no runtime encoder or external media service is needed.
+WAKE_MEDIA = {
+    f"/remote-awake.{kind}": (files(__package__).joinpath(f"remote-awake.{kind}").read_bytes(), f"video/{kind}")
+    for kind in ("webm", "mp4")
+}
 
 
 def _android_model(user_agent: str) -> str | None:
@@ -105,16 +110,37 @@ class RemoteServer:
             def log_message(self, *_args):
                 pass
 
-            def reply(self, code, data, content_type="application/json"):
+            def reply(self, code, data, content_type="application/json", *, headers=()):
                 self.send_response(code)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Referrer-Policy", "no-referrer")
                 self.send_header("X-Content-Type-Options", "nosniff")
-                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")
+                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; frame-ancestors 'none'")
+                for name, value in headers:
+                    self.send_header(name, value)
                 self.end_headers()
                 self.wfile.write(data)
+
+            def wake_media(self):
+                data, content_type = WAKE_MEDIA[self.path]
+                headers = [("Accept-Ranges", "bytes")]
+                requested = self.headers.get("Range")
+                if requested is None:
+                    self.reply(200, data, content_type, headers=headers)
+                    return
+                match = re.fullmatch(r"bytes=(\d{0,20})-(\d{0,20})", requested)
+                if match is not None and any(match.groups()):
+                    first, last = match.groups()
+                    start = int(first) if first else max(0, len(data) - int(last))
+                    end = min(int(last), len(data) - 1) if first and last else len(data) - 1
+                    if 0 <= start <= end < len(data):
+                        headers.append(("Content-Range", f"bytes {start}-{end}/{len(data)}"))
+                        self.reply(206, data[start:end + 1], content_type, headers=headers)
+                        return
+                headers.append(("Content-Range", f"bytes */{len(data)}"))
+                self.reply(416, b"", content_type, headers=headers)
 
             def authorized(self):
                 supplied = self.headers.get("Authorization", "")
@@ -124,6 +150,8 @@ class RemoteServer:
             def do_GET(self):
                 if self.path == "/":
                     self.reply(200, PAGE.encode(), "text/html; charset=utf-8")
+                elif self.path in WAKE_MEDIA:
+                    self.wake_media()
                 elif self.path == "/pair-events":
                     self.pair_events()
                 elif not self.authorized():
