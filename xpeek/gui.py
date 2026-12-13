@@ -809,7 +809,8 @@ class OverlayWindow(Gtk.ApplicationWindow):
             picture = Gtk.Picture.new_for_paintable(texture)
             picture.set_size_request(260, 260)
             qr_box.append(picture)
-            for link in links:
+            other_addresses = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            for index, link in enumerate(links):
                 row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
                 address = Gtk.Entry()
                 address.set_text(link)
@@ -822,7 +823,11 @@ class OverlayWindow(Gtk.ApplicationWindow):
                 copy.set_valign(Gtk.Align.CENTER)
                 copy.connect("clicked", lambda _button, url=link: self.get_clipboard().set(url))
                 row.append(copy)
-                qr_box.append(row)
+                (qr_box if index == 0 else other_addresses).append(row)
+            if len(links) > 1:
+                alternatives = Gtk.Expander(label="Other network addresses")
+                alternatives.set_child(other_addresses)
+                qr_box.append(alternatives)
             hint = Gtk.Label(label="If connection fails, check that your network allows devices to reach each other and the displayed TCP port is allowed by your firewall.")
             hint.set_wrap(True)
             qr_box.append(hint)

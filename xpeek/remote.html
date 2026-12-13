@@ -9,13 +9,19 @@
         background: #101010;
         color: #fff;
         font: 22px system-ui;
-        margin: 20px;
+        margin: 0;
+        padding: 20px;
+        box-sizing: border-box;
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
         overflow-wrap: anywhere;
       }
 
       nav {
-        position: sticky;
-        top: 0;
+        flex: none;
         background: #101010;
         padding: 8px 0;
       }
@@ -48,7 +54,13 @@
         pointer-events: none;
       }
 
-      main:not(:empty) {
+      main {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+      }
+
+      #entries:not(:empty) {
         padding-bottom: calc(var(--bottom-spacing-percent, 30) * 1vh);
         padding-bottom: calc(var(--bottom-spacing-percent, 30) * 1dvh);
       }
@@ -63,9 +75,10 @@
       <button id="end" hidden>End session</button>
       <button id="awake" hidden>Keep screen on</button>
     </nav>
-    <main></main>
+    <main tabindex="0" aria-label="Translations"><div id="entries"></div></main>
     <script>
       const main = document.querySelector("main"),
+        entries = document.querySelector("#entries"),
         status = document.querySelector("#status");
       const desktop = document.querySelector("#desktop"),
         end = document.querySelector("#end"),
@@ -173,7 +186,7 @@
       function endSession(message) {
         stopped = true;
         setLive(false);
-        main.replaceChildren();
+        entries.replaceChildren();
         status.textContent = message;
         controller?.abort();
       }
@@ -202,14 +215,13 @@
         if (content === previous) return;
 
         const follow =
-            window.scrollY + innerHeight >=
-            document.documentElement.scrollHeight - 30,
-          oldY = window.scrollY;
-        main.style.setProperty(
+            main.scrollTop + main.clientHeight >= main.scrollHeight - 30,
+          oldY = main.scrollTop;
+        entries.style.setProperty(
           "--bottom-spacing-percent",
           state.bottom_spacing_percent ?? 30,
         );
-        main.replaceChildren(
+        entries.replaceChildren(
           ...state.entries.map((e) => {
             const a = document.createElement("article"),
               h = document.createElement("small"),
@@ -220,8 +232,8 @@
             return a;
           }),
         );
-        if (follow) window.scrollTo(0, document.documentElement.scrollHeight);
-        else window.scrollTo(0, oldY);
+        if (follow) main.scrollTo(0, main.scrollHeight);
+        else main.scrollTo(0, oldY);
         previous = content;
       }
 
