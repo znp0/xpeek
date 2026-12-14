@@ -57,7 +57,7 @@ xpeek remote --port 40000    # Use another port
 
 Open the displayed address or scan the QR code on the other device, compare the pairing codes, and click **Approve** on the desktop. `xpeek translate` sends translations to the paired browser; `--persistent` keeps the latest 10. Reloading the page requires approval again.
 
-End the current session before changing ports. If connection fails, use the displayed `http://` address, try **Other network addresses**, and check that the desktop firewall allows the selected TCP port.
+End the current session before changing ports. If connection fails, use the displayed `http://` address, try **Other network addresses**, and check that the desktop firewall allows the selected TCP port. If the connecting device uses Private DNS or DNS filtering, try temporarily disabling it and reconnecting; these settings can interfere with local connections on some devices or networks.
 
 ## Update and uninstall
 

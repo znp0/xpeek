@@ -828,7 +828,7 @@ class OverlayWindow(Gtk.ApplicationWindow):
                 alternatives = Gtk.Expander(label="Other network addresses")
                 alternatives.set_child(other_addresses)
                 qr_box.append(alternatives)
-            hint = Gtk.Label(label="If connection fails, check that your network allows devices to reach each other and the displayed TCP port is allowed by your firewall.")
+            hint = Gtk.Label(label="If connection fails, check that your network allows devices to reach each other and the displayed TCP port is allowed by your firewall. If the connecting device uses Private DNS or DNS filtering, try temporarily disabling it and reconnecting.")
             hint.set_wrap(True)
             qr_box.append(hint)
             success = True
